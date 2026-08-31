@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MiEspacio - Gestión de Propiedades</title>
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <!-- ===== LIBRERÍA PARA GENERAR PDF ===== -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+    <!-- ===== PANTALLA DE ONBOARDING ===== -->
+    <div id="onboardingScreen">
+        <div class="onboarding-card">
+            <img src="assets/ic.png" alt="MiEspacio" class="icon-welcome">
+            <h1>Bienvenido</h1>
+            <p>Gestiona y Administra tus inmuebles de forma práctica y sencilla</p>
+            <input type="text" id="userNameInput" placeholder="Aquí pon tu nombre" maxlength="50" autofocus>
+            <button class="btn-primary" id="saveNameBtn">Comenzar</button>
+        </div>
+    </div>
+
+    <!-- ===== APP PRINCIPAL ===== -->
+    <div id="appContainer">
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content" id="mainContent">
+            <!-- SECCIÓN DE SALUDO -->
+            <div class="greeting-section">
+                <h2>Hola, <span id="userNameDisplay">Usuario</span>, ¿Qué vamos a hacer?</h2>
+            </div>
+
+            <!-- ===== DASHBOARD - SALDOS PENDIENTES ===== -->
+            <div id="saldosPendientesContainer" style="margin-bottom: 16px;">
+                <!-- Se renderiza dinámicamente desde app.js -->
+            </div>
+
+            <!-- ===== DASHBOARD - REPARACIONES PENDIENTES ===== -->
+            <div id="averiasDashboardContainer" style="margin-top: 0px;">
+                <!-- Se renderiza dinámicamente desde app.js -->
+            </div>
+
+            <!-- ===== MÓDULO DE INMUEBLES ===== -->
+            <div class="module-section" id="inmueblesModule">
+                <div class="module-header">
+                    <h3>🏢 Mis Inmuebles</h3>
+                    <div class="module-actions">
+                        <button class="help-btn" onclick="showHelp('inmuebles')">?</button>
+                        <button class="btn-secondary" onclick="showAddProperty()">+ Nuevo</button>
+                    </div>
+                </div>
+                
+                <div id="propertyFiltersContainer" style="margin-bottom: 12px;"></div>
+                <div id="propertyListContainer" class="property-list"></div>
+            </div>
+
+            <!-- ===== MÓDULO DE PAGOS ===== -->
+            <div class="module-section" id="pagosModule">
+                <div class="module-header">
+                    <h3>💰 Control de Pagos</h3>
+                    <button class="help-btn" onclick="showHelp('pagos')">?</button>
+                </div>
+                
+                <div id="paymentFiltersContainer" style="margin-bottom: 12px;"></div>
+                <div id="paymentSelectorContainer" style="margin-bottom: 16px;"></div>
+                <div id="paymentContentContainer"></div>
+            </div>
+
+            <!-- ===== MÓDULO DE REPORTES ===== -->
+            <div class="module-section" id="reportesModule">
+                <div class="module-header">
+                    <h3>📊 Reportes</h3>
+                    <button class="help-btn" onclick="showHelp('reportes')">?</button>
+                </div>
+                <div id="reportesContainer" style="padding-bottom: 20px;">
+                    <!-- Se renderiza dinámicamente -->
+                </div>
+            </div>
+
+            <!-- ===== MÓDULO DE AVERÍAS ===== -->
+            <div class="module-section" id="averiasModule">
+                <div class="module-header">
+                    <h3>🔧 Averías <span id="averiasCount" style="font-size: 12px; color: #888; font-weight: 400; margin-left: 8px;">0 registradas</span></h3>
+                    <button class="help-btn" onclick="showHelp('averias')">?</button>
+                </div>
+                <div id="averiasContainer" style="padding-bottom: 20px;">
+                    <!-- Se renderiza dinámicamente -->
+                </div>
+            </div>
+
+            <!-- ===== MÓDULO DE CONFIGURACIÓN ===== -->
+            <div class="module-section" id="configuracionModule">
+                <div class="module-header">
+                    <h3>⚙️ Configuración</h3>
+                    <button class="help-btn" onclick="showHelp('configuracion')">?</button>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; padding: 10px 0;">
+                    <!-- Cambiar Nombre -->
+                    <div style="background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                        <h4 style="margin-bottom: 8px; font-size: 14px;">👤 Cambiar Nombre</h4>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="changeNameInput" placeholder="Nuevo nombre" style="flex:1; padding: 10px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px;">
+                            <button class="btn-secondary" onclick="changeUserName()" style="padding: 10px 20px;">Actualizar</button>
+                        </div>
+                    </div>
+
+                    <!-- Exportar Base de Datos -->
+                    <div style="background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                        <h4 style="margin-bottom: 8px; font-size: 14px;">📤 Exportar Base de Datos</h4>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 10px;">Guarda un respaldo de todos tus datos (propiedades, pagos, averías)</p>
+                        <button class="btn-secondary" onclick="exportarDB()" style="padding: 10px 24px;">
+                            📥 Descargar Respaldo
+                        </button>
+                    </div>
+
+                    <!-- Importar Base de Datos -->
+                    <div style="background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                        <h4 style="margin-bottom: 8px; font-size: 14px;">📥 Importar Base de Datos</h4>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 10px;">Restaura un respaldo desde un archivo JSON</p>
+                        <button class="btn-secondary" onclick="importarDB()" style="padding: 10px 24px; background: #FFD143; color: #2B2B2B;">
+                            📂 Cargar Respaldo
+                        </button>
+                    </div>
+
+                    <!-- Acerca de -->
+                    <div style="background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                        <h4 style="margin-bottom: 8px; font-size: 14px;">ℹ️ Acerca de</h4>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 10px;">Información sobre la aplicación y el desarrollador</p>
+                        <button class="btn-secondary" onclick="mostrarAcercaDe()" style="padding: 10px 24px; background: #00C9A7;">
+                            📋 Ver Acerca de
+                        </button>
+                    </div>
+
+                    <!-- Reiniciar App -->
+                    <div style="background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                        <h4 style="margin-bottom: 8px; font-size: 14px;">🔄 Reiniciar App</h4>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 10px;">Borra todos los datos y vuelve a la pantalla de bienvenida</p>
+                        <button class="btn-primary" onclick="resetApp()" style="width: auto; padding: 10px 24px;">Reiniciar</button>
+                    </div>
+
+                    <!-- Privacidad -->
+                    <div style="background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                        <h4 style="margin-bottom: 8px; font-size: 14px;">🔒 Privacidad</h4>
+                        <p style="font-size: 12px; color: #666; line-height: 1.6;">
+                            ✅ 100% local - Sin conexión a internet<br>
+                            ✅ Los datos se guardan solo en tu dispositivo<br>
+                            ✅ No se comparte información con terceros
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-section="dashboard">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Inicio</span>
+            </button>
+            <button class="nav-item" data-section="inmuebles">
+                <span class="nav-icon">🏢</span>
+                <span class="nav-label">Inmuebles</span>
+            </button>
+            <button class="nav-item" data-section="pagos">
+                <span class="nav-icon">💰</span>
+                <span class="nav-label">Pagos</span>
+            </button>
+            <button class="nav-item" data-section="reportes">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Reportes</span>
+            </button>
+            <button class="nav-item" data-section="averias">
+                <span class="nav-icon">🔧</span>
+                <span class="nav-label">Averías</span>
+            </button>
+            <button class="nav-item" data-section="configuracion">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">Config</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ===== MODAL PARA AGREGAR/EDITAR INMUEBLE ===== -->
+    <div class="modal-overlay" id="propertyModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('propertyModal')">✕</button>
+            <h3 class="modal-title" id="propertyModalTitle">Nuevo Inmueble</h3>
+
+            <form id="propertyForm" onsubmit="saveProperty(event)">
+                <div class="form-group">
+                    <label>Nombre/Número *</label>
+                    <input type="text" id="propName" placeholder="Ej: Departamento 101" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <input type="text" id="propAddress" placeholder="Ej: Calle Principal #123">
+                </div>
+
+                <div style="background: #F5F5F5; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+                    <label style="font-weight: 600; font-size: 13px; color: #2B2B2B; display: block; margin-bottom: 10px;">📍 Ubicación</label>
+                    
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label>Colonia</label>
+                        <input type="text" id="propColonia" placeholder="Ej: Centro, Del Valle, etc.">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label>Municipio / Alcaldía</label>
+                        <input type="text" id="propMunicipio" placeholder="Ej: Cuauhtémoc, Benito Juárez">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Código Postal</label>
+                        <input type="text" id="propCodigoPostal" placeholder="Ej: 06000" maxlength="10">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Tipo de Propiedad *</label>
+                    <select id="propType" required>
+                        <option value="departamento">Departamento</option>
+                        <option value="accesoria">Accesoria (Local Comercial)</option>
+                        <option value="casa">Casa</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Monto Base de Renta *</label>
+                    <input type="number" id="propRent" placeholder="0.00" step="0.01" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Nombre del Inquilino</label>
+                    <input type="text" id="propTenant" placeholder="Nombre completo">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="tel" id="propPhone" placeholder="Número de contacto">
+                    </div>
+                    <div class="form-group">
+                        <label>Día de Corte</label>
+                        <input type="number" id="propCutDay" placeholder="1-31" min="1" max="31">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Vencimiento de Contrato</label>
+                    <input type="date" id="propContractEnd">
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('propertyModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL PARA REGISTRAR PAGO ===== -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('paymentModal')">✕</button>
+            <h3 class="modal-title" id="paymentModalTitle">Registrar Pago</h3>
+
+            <div style="margin-bottom: 16px; padding: 12px; background-color: #F5F5F5; border-radius: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                    <span style="color: #666;">Propiedad:</span>
+                    <span id="paymentPropName" style="font-weight: 600;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 4px;">
+                    <span style="color: #666;">👤 Inquilino:</span>
+                    <span id="paymentPropTenant" style="font-weight: 600;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 4px;">
+                    <span style="color: #666;">🏛️ Municipio:</span>
+                    <span id="paymentPropMunicipio" style="font-weight: 600;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 4px;">
+                    <span style="color: #666;">Mes:</span>
+                    <span id="paymentMonthDisplay" style="font-weight: 600;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 4px;">
+                    <span style="color: #666;">Renta Base:</span>
+                    <span id="paymentBaseRent" style="font-weight: 600; color: #FF3377;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 4px; border-top: 1px solid #E0E0E0; padding-top: 4px;">
+                    <span style="color: #666; font-weight: 600;">Total a Pagar:</span>
+                    <span id="paymentTotalRent" style="font-weight: 700; color: #FF3377; font-size: 16px;">-</span>
+                </div>
+            </div>
+
+            <form id="paymentForm" onsubmit="event.preventDefault(); savePayment();">
+                <div class="form-group">
+                    <label>Estatus de Pago</label>
+                    <div style="display: flex; gap: 12px; margin-top: 4px; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; cursor: pointer; padding: 8px 12px; border-radius: 8px; background-color: #E8F8F5; border: 2px solid transparent;">
+                            <input type="radio" name="paymentStatus" value="pagado" onchange="togglePaymentFields()" checked>
+                            ✅ Pagado
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; cursor: pointer; padding: 8px 12px; border-radius: 8px; background-color: #FFF8E1; border: 2px solid transparent;">
+                            <input type="radio" name="paymentStatus" value="abono" onchange="togglePaymentFields()">
+                            🟡 Abono
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; cursor: pointer; padding: 8px 12px; border-radius: 8px; background-color: #F5F5F5; border: 2px solid transparent;">
+                            <input type="radio" name="paymentStatus" value="pendiente" onchange="togglePaymentFields()">
+                            ⚪ Pendiente
+                        </label>
+                    </div>
+                </div>
+
+                <div style="background: #F0F7FF; border-radius: 10px; padding: 12px; margin-bottom: 14px; border: 2px solid #00C9A7;">
+                    <label style="font-weight: 600; font-size: 13px; color: #2B2B2B; display: block; margin-bottom: 10px;">⚡ Servicios</label>
+                    
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label style="font-size: 13px;">💡 Luz</label>
+                        <input type="number" id="paymentLuzAmount" placeholder="0.00" step="0.01" min="0" 
+                               oninput="updatePaymentTotal()"
+                               style="width: 100%; padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px; background: white;">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 13px;">💧 Agua</label>
+                        <input type="number" id="paymentAguaAmount" placeholder="0.00" step="0.01" min="0" 
+                               oninput="updatePaymentTotal()"
+                               style="width: 100%; padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px; background: white;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Monto Pagado</label>
+                    <input type="number" id="paymentAmount" placeholder="0.00" step="0.01" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Fecha de Pago</label>
+                    <input type="date" id="paymentDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Notas</label>
+                    <textarea id="paymentNotes" placeholder="Notas adicionales..." rows="2"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('paymentModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL PARA AVERÍAS ===== -->
+    <div class="modal-overlay" id="averiaModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('averiaModal')">✕</button>
+            <h3 class="modal-title" id="averiaModalTitle">➕ Nueva Avería</h3>
+
+            <form id="averiaForm" onsubmit="guardarAveria(event)">
+                <!-- Propiedad (visible en nueva, oculto en edición) -->
+                <div class="form-group" id="propertyFieldGroup">
+                    <label>Propiedad *</label>
+                    <select id="averiaPropertyId" required style="width: 100%; padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px; background: white;">
+                        <option value="">Selecciona una propiedad...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción de la Avería *</label>
+                    <textarea id="averiaDescription" placeholder="Describe el problema..." rows="3" required style="width: 100%; padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px; resize: vertical;"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Fecha</label>
+                    <input type="date" id="averiaFecha" style="width: 100%; padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px;">
+                </div>
+
+                <div class="form-group">
+                    <label>Notas adicionales</label>
+                    <textarea id="averiaNotas" placeholder="Notas adicionales..." rows="2" style="width: 100%; padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 10px; font-size: 14px; resize: vertical;"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('averiaModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar Avería</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DE DETALLE DE SALDO ===== -->
+    <div class="modal-overlay" id="detalleSaldoModal">
+        <div class="modal-content" style="max-width: 420px; padding: 24px;">
+            <div id="detalleSaldoContent"></div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DE DETALLE DE AVERÍA ===== -->
+    <div class="modal-overlay" id="detalleAveriaModal">
+        <div class="modal-content" style="max-width: 420px; padding: 24px;">
+            <div id="detalleAveriaContent"></div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DE ACERCA DE ===== -->
+    <div class="modal-overlay" id="acercaDeModal">
+        <div class="modal-content" style="max-width: 420px; padding: 24px; max-height: 90vh; overflow-y: auto;">
+            <div id="acercaDeContent"></div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DE AYUDA ===== -->
+    <div class="modal-overlay" id="helpModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('helpModal')">✕</button>
+            <h3 class="modal-title">📖 Ayuda</h3>
+            <div id="helpContent" style="max-height: 400px; overflow-y: auto; padding-right: 8px;"></div>
+        </div>
+    </div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="js/utils/helpers.js"></script>
+    <script src="js/onboarding.js"></script>
+    <script src="js/navigation.js"></script>
+    <script src="js/modules/inmuebles.js"></script>
+    <script src="js/modules/pagos.js"></script>
+    <script src="js/modules/reportes.js"></script>
+    <script src="js/modules/averias.js"></script>
+    <script src="js/modules/configuracion.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+</html>
